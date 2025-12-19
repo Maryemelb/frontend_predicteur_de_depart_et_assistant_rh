@@ -1,107 +1,222 @@
-'use client'
-import { useState } from "react"
+"use client";
+import React, { useState, useTransition } from 'react';
 
-export default function Synthese() {
-    const [article, setArticle] = useState('')
-    const [categories, setCategories] = useState([])
-    const [detected_category, setDetectedCategory]= useState('')
-    const [predicted_ton, setPredictedton]= useState('')
-    const [score, setScore]= useState('')
-    const [summurized_text, setSummerizedtext]= useState('')
-    const Submit = async (e) => {
-        console.log(categories, article)
-        e.preventDefault()
-        try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_API}/analyze`, {
-                method: 'POST',
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
-                // Converts a JavaScript object into a JSON string.
-                body: JSON.stringify({
-                    article: article,
-                    categories: categories.split(',').map(cat => cat.trim())
-                })
-            })
-            const data = await response.json()
-            setSummerizedtext(data.summurized_text)
-            console.log(summurized_text)
-            setDetectedCategory(data.detected_category)
-            setScore(data.score)
-            setPredictedton(data.predicted_ton)
-            console.log(data)
+// --- SERVER ACTION ---
+async function analyzeEmployeeAction(formData) {
+  // Simulate a call to your Python/SQLAlchemy backend
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  
+  return {
+    retention_plan: [
+      "Proposer 2 jours de télétravail",
+      "Réévaluer la charge de déplacement",
+      "Plan de formation personnalisé"
+    ],
+    churn_probability: 0.82,
+    churn_category: "CRITICAL RISK"
+  };
+}
 
-        } catch (error) {
+export default function EmployeePage() {
+  const [isPending, startTransition] = useTransition();
+  const [result, setResult] = useState(null);
 
-            console.log(error)
-        }
+  const handleAction = (formData) => {
+    startTransition(async () => {
+      const data = await analyzeEmployeeAction(formData);
+      setResult(data);
+      
 
+      const formObject = Object.fromEntries(formData.entries());
 
-    }
-    return (
-        <div>
-           
+      console.log("FORM DATA:", formObject);
+    });
+  };
 
-            <div className="min-h-screen bg-gray-10 p-4 sm:p-8">
-                <div className="max-w-7xl mx-auto">
+  const inputStyle = "w-full bg-black border border-emerald-900/50 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 text-emerald-50 rounded-md p-2 text-sm outline-none transition-all placeholder:text-zinc-800";
+  const labelStyle = "block mb-1.5 text-[10px] font-bold text-emerald-700 uppercase tracking-widest";
 
-                    <header className="text-center mb-10 p-3">
-                        <h1 className="text-5xl font-bold text-gray-900">Live Article Summarizer</h1>
-                        <p className="text-sm text-orange-300 font-bold mt-3">Input your content and receive an instant summary.</p>
-                    </header>
-                   <form action="" onSubmit={Submit}>
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+  return (
+    <div className="min-h-screen bg-[#050505] text-zinc-400 p-4 font-mono selection:bg-emerald-500 selection:text-black">
+      {/* Matrix-style background grid */}
+      <div className="fixed inset-0 bg-[linear-gradient(to_right,#0f170f_1px,transparent_1px),linear-gradient(to_bottom,#0f170f_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
 
-                        <aside className="bg-white p-6 rounded-xl shadow-xl h-fit top-4">
-                            <h2 className="text-sm font-semibold mb-6 text-gray-800">Summarization Controls</h2>
-
-                            <div className="mb-6">
-                                <label for="category-input" className="block text-sm font-medium text-gray-700 mb-2">
-                                    Categories/Keywords (Optional)
-                                </label>
-                                <input type="text" id="category-input" name="categories" onChange={(e)=> setCategories(e.target.value)} placeholder="e.g., Quantum Physics, Technology"
-                                    className="w-full px-4 py-2 shadow-md rounded-lg  focus:outline-orange-100 transition duration-150 border-transparent "/>
-                            </div>
-
-                            <button id="summarize-button" type="submit"
-                                className="w-full py-3 bg-orange-400 text-white font-bold text-lg rounded-lg hover:bg-orange-500 transition duration-150 shadow-lg hover:shadow-xl transform hover:scale-[1.01]">
-                                Summarize Text
-                            </button>
-                        </aside>
-
-                        <section className="lg:col-span-1 bg-white p-6 rounded-xl shadow-xl">
-                            <h2 className="text-sm font-semibold mb-6 text-gray-800">Original Article Text</h2>
-
-                            <textarea id="article-text-input" rows="22" name="article" onChange={(e)=>setArticle(e.target.value)} placeholder="Paste your article text here..."
-                                className="w-full px-4 py-3 text-sm rounded-lg transition duration-150 resize- border border-orange-100 focus:outline-none">
-                                
-                            </textarea>
-                        </section>
-
-                        <section className="lg:col-span-1 bg-white p-6 rounded-xl shadow-xl">
-                            <h2 className="text-sm font-semibold mb-6 text-gray-800">Summarized Content</h2>
-                            <div className="mt-6 pt-4 border-t border-gray-200">
-                                <h3 className="text-lg font-bold text-gray-800">Summary Statistics:</h3>
-                                <div className="flex justify-between text-sm text-gray-600 mt-2">
-                                    <span>predicted ton: <span id="word-count" className="font-semibold">{predicted_ton}</span></span>
-                                    <span>score: <span id="compression-ratio" className="font-semibold">{Number(score).toFixed(2)}</span></span>
-                                    <span>detected category: <span id="compression-ratio" className="font-semibold">{detected_category}</span></span>
-                                </div>
-                            </div>
-                            <div id="summary-output" className="p-4 bg-gray-50 rounded-lg h-[480px] overflow-y-auto shadow-inner text-gray-700 leading-relaxed">
-                                <p className="italic text-gray-500">
-                                    {summurized_text}
-                                </p>
-                            </div>
-
-                           
-                        </section>
-                    </div>
-                    </form>
-
-                </div>
-            </div>
-
-
+      <div className="relative max-w-6xl mx-auto">
+        {/* Header */}
+        <div className="flex justify-between items-end border-b border-emerald-900/40 pb-6 mb-10">
+          <div>
+            <h1 className="text-3xl font-black text-emerald-500 tracking-tighter flex items-center gap-3">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="animate-pulse">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+              </svg>
+              RETENTION_ENGINE_v1.0
+            </h1>
+            <p className="text-[11px] text-emerald-800 uppercase mt-1 tracking-widest">Neural Network Predictive Attrition Model</p>
+          </div>
         </div>
-    )
+
+        <form action={handleAction} className="grid lg:grid-cols-12 gap-10">
+          {/* Main Form Area */}
+          <div className="lg:col-span-8 space-y-8">
+            
+            {/* Identity Group */}
+            <section className="bg-zinc-950/40 border border-zinc-900 p-6 rounded-lg relative overflow-hidden">
+               <div className="absolute top-0 right-0 p-2 opacity-10">
+                  <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+               </div>
+               <h3 className="text-emerald-500 text-xs font-bold mb-6 flex items-center gap-2 italic tracking-widest border-b border-emerald-900/20 pb-2">
+                01 // PERSONAL_METRICS
+              </h3>
+              <div className="grid md:grid-cols-3 gap-6">
+                <div>
+                  <label className={labelStyle}>Age</label>
+                  <input name="Age" type="number" placeholder="24" className={inputStyle} required />
+                </div>
+                <div>
+                  <label className={labelStyle}>Gender</label>
+                  <select name="Gender" className={inputStyle}>
+                    <option>Male</option>
+                    <option>Female</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelStyle}>Marital Status</label>
+                  <select name="MaritalStatus" className={inputStyle}>
+                    <option>Single</option>
+                    <option>Married</option>
+                    <option>Divorced</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            {/* Career Group */}
+            <section className="bg-zinc-950/40 border border-zinc-900 p-6 rounded-lg">
+              <h3 className="text-emerald-500 text-xs font-bold mb-6 flex items-center gap-2 italic tracking-widest border-b border-emerald-900/20 pb-2">
+                02 // CAREER_DYNAMICS
+              </h3>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <label className={labelStyle}>Job Role</label>
+                  <select name="JobRole" className={inputStyle}>
+                    <option>Sales Executive</option>
+                    <option>Research Scientist</option>
+                    <option>Laboratory Technician</option>
+                    <option>Manager</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelStyle}>Department</label>
+                  <select name="Department" className={inputStyle}>
+                    <option>Sales</option>
+                    <option>Research & Development</option>
+                    <option>Human Resources</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelStyle}>Monthly Income</label>
+                  <input name="MonthlyIncome" type="number" placeholder="Value in USD" className={inputStyle} />
+                </div>
+                <div>
+                  <label className={labelStyle}>Business Travel</label>
+                  <select name="BusinessTravel" className={inputStyle}>
+                    <option>Non-Travel</option>
+                    <option>Travel_Rarely</option>
+                    <option>Travel_Frequently</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            {/* Satisfaction Index */}
+            <section className="bg-zinc-950/40 border border-zinc-900 p-6 rounded-lg">
+              <h3 className="text-emerald-500 text-xs font-bold mb-6 flex items-center gap-2 italic tracking-widest border-b border-emerald-900/20 pb-2">
+                03 // PSYCHOMETRIC_ARRAY
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                {["EnvironmentSatisfaction", "JobInvolvement", "JobSatisfaction", "WorkLifeBalance", "PerformanceRating", "RelationshipSatisfaction"].map((field) => (
+                  <div key={field}>
+                    <label className="block mb-1 text-[9px] text-emerald-800 uppercase font-bold">{field.replace(/([A-Z])/g, ' $1')}</label>
+                    <input name={field} type="number" min="1" max="4" className={inputStyle} defaultValue="3" />
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <button 
+              disabled={isPending}
+              className="group relative w-full overflow-hidden bg-emerald-600 py-5 font-black text-black uppercase tracking-[0.3em] text-sm transition-all hover:bg-emerald-400 disabled:bg-zinc-900 disabled:text-zinc-700"
+            >
+              <span className="relative z-10 flex items-center justify-center gap-3">
+                {isPending ? "COMPUTING..." : (
+                  <>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    PROCESS_DATA
+                  </>
+                )}
+              </span>
+              <div className="absolute inset-0 flex h-full w-full justify-center [transform:skew(-12deg)_translateX(-100%)] group-hover:duration-1000 group-hover:[transform:skew(-12deg)_translateX(100%)]">
+                <div className="relative h-full w-12 bg-white/20" />
+              </div>
+            </button>
+          </div>
+
+          {/* Results Sidebar */}
+          <div className="lg:col-span-4">
+            <div className="sticky top-10 bg-black border border-emerald-500/30 rounded-lg p-8 min-h-[500px] flex flex-col shadow-[0_0_50px_-12px_rgba(16,185,129,0.15)]">
+              <h2 className="text-emerald-500 text-xs font-bold flex items-center gap-2 mb-8 tracking-tighter">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                AI_DIAGNOSTIC_OUTPUT
+              </h2>
+
+              {isPending ? (
+                <div className="flex-1 flex flex-col items-center justify-center">
+                  <div className="w-16 h-16 border-b-2 border-emerald-500 rounded-full animate-spin mb-6"></div>
+                  <p className="text-[10px] tracking-widest text-emerald-500 animate-pulse">EXTRACTING_PATTERNS</p>
+                </div>
+              ) : result ? (
+                <div className="space-y-10 animate-in fade-in slide-in-from-right-4 duration-700">
+                  <div className="text-center relative">
+                    <div className="absolute -inset-4 bg-emerald-500/5 blur-2xl rounded-full" />
+                    <span className="text-[10px] text-zinc-600 uppercase block mb-2 tracking-[0.2em]">Churn Risk Score</span>
+                    <span className="text-7xl font-black text-emerald-500 leading-none tracking-tighter">
+                      {Math.round(result.churn_probability * 100)}%
+                    </span>
+                    <div className="mt-6 inline-block py-1 px-4 bg-emerald-500 text-black text-[10px] font-black uppercase tracking-widest">
+                      {result.churn_category}
+                    </div>
+                  </div>
+
+                  <div className="pt-6 border-t border-emerald-900/30">
+                    <h4 className="text-[10px] text-emerald-700 font-bold mb-6 flex items-center gap-2 uppercase italic">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                      Retention Strategy
+                    </h4>
+                    <ul className="space-y-4">
+                      {result.retention_plan.map((step, idx) => (
+                        <li key={idx} className="text-xs text-zinc-400 flex gap-4 p-4 bg-zinc-950 border border-zinc-900 rounded-sm hover:border-emerald-900 transition-colors">
+                          <span className="text-emerald-500 font-black">#0{idx+1}</span>
+                          {step}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center opacity-10">
+                  <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.5">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                    <line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                  </svg>
+                  <p className="text-[9px] mt-4 text-center tracking-[0.3em] font-bold">AWAITING_DATA_INGESTION</p>
+                </div>
+              )}
+              
+              
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
